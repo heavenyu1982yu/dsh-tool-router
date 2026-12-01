@@ -1,0 +1,33 @@
+# 工具路由（tool-router）——统一「技能 + 工具」候选池，按当前用户请求注入一条
+# advisory <tool_relevance> 提示（agent/pre-step）。判定后端 = Decision API（vllm-sr/d3-turbo，云端）。
+# 一跳：候选池（可调用技能 + 已登记工具）一次 choice 出胜者（概率 ≥ minProbability 才建议）。
+# 与原 dsh-skill-suggest 的关系：本插件是合并升级版 —— 候选池从「仅技能」扩到「技能 + 工具」，
+# 判定逻辑复用同一 /v1/systemone 契约（见 lib/decision.mjs，MIT, Copyright (c) 2026 DM）。
+# ⚠️ 互斥红线：本插件替代 dsh-skill-suggest，二者不要同时启用 —— 两者都挂 agent/pre-step、
+# 都注入 advisory 提示，并存会双重注入互相污染。启用本插件前请先停用/卸载 skill-suggest：
+#   速关 skill-suggest：profile cordis.patch.yml 里 `- id: skill-suggest` 段 config.enabled: false
+#   或卸载：dsh plugin --profile web remove dsh-skill-suggest
+# fail-open：判分服务挂/超时/快照不完整/任何异常一律不注入，绝不阻塞步骤（每道门写 trace 留痕）。
+# key：env DECISION_API_KEY → ~/.dsh/.credentials.yaml refs.DECISION_API_KEY（lib 解析，不入稿）。
+# 回滚：dsh plugin --profile web remove dsh-tool-router（reconcile 自动出栈）。
+# 速关开关：profile cordis.patch.yml 加 `- id: tool-router\n  config:\n    enabled: false`。
+- insert:
+    - id: tool-router
+      name: 'dsh-tool-router'
+      # entry 级 inject（cordis-plugin-loader entry.ts 支持的第二通道），
+      # 与模块命名导出 inject 双保险：fiber 必须拿到这三个服务键。
+      inject: [agents, tools, skills]
+      config:
+        enabled: true
+        # Decision API（vllm-sr，d3-turbo 27B；同 /v1/systemone 契约）
+        endpoint: https://decision.vllm-sr.ai/v1/systemone
+        model: vllm-sr/d3-turbo
+        # 实测 P100 ≈ 4.3s，12s 超时宽裕；候选按片拆并行发，无首请求 jitter。
+        timeoutMs: 12000
+        # 胜者概率低于此值视为模糊题，不建议（宁缺毋滥，advisory-only）。
+        minProbability: 0.5
+        # Decision API 单个 choice 硬限制 ≤255 options（too_many_options 实测），候选按片拆并行发。
+        chunk: 250
+        # 观测面：JSONL trace 路径；null = 用默认 ~/.dsh/tool-router.trace.jsonl
+        # （env DSH_TOOL_ROUTER_TRACE 可覆盖）。写失败静默，绝不干扰主流程。
+        tracePath: null

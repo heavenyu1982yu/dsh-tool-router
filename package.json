@@ -1,0 +1,32 @@
+{
+  "name": "dsh-tool-router",
+  "version": "0.1.0",
+  "description": "Unified skill+tool routing for DeepSeek Harness via Decision API d3-turbo: injects one advisory <tool_relevance> hint on agent/pre-step from a combined skill+tool candidate pool. Fail-open, roster untouched.",
+  "type": "module",
+  "main": "plugin.mjs",
+  "exports": {
+    ".": "./plugin.mjs"
+  },
+  "files": [
+    "plugin.mjs",
+    "index.mjs",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "lib/",
+    "data/"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "scripts": {
+    "check": "node --check plugin.mjs && node --check index.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": "^22.19.0 || >=24"
+  },
+  "license": "MIT"
+}

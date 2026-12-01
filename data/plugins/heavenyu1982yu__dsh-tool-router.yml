@@ -1,0 +1,6 @@
+url: https://github.com/heavenyu1982yu/dsh-tool-router
+name: heavenyu1982yu/dsh-tool-router
+category: tools
+description:
+  en: DeepSeek Harness plugin that injects one advisory skill-and-tool relevance hint on agent/pre-step via a single-hop Decision API d3-turbo judgment over a unified candidate pool, fail-open, with a read-only tool-update check CLI; mutually exclusive with dsh-skill-suggest.
+  zh: 在 agent/pre-step 用 Decision API d3-turbo 对技能与工具统一候选池做单跳判定、注入一条 advisory 相关性建议的 DeepSeek Harness 插件，fail-open，附带只读工具更新巡检，与 dsh-skill-suggest 互斥。
